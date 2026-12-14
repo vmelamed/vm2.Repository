@@ -5,19 +5,19 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageVersion Include="System.CommandLine" Version="2.0.7" />
-        <PackageVersion Include="System.Configuration.ConfigurationManager" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Configuration.CommandLine" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Logging.Configuration" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+        <PackageVersion Include="System.Configuration.ConfigurationManager" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.CommandLine" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Configuration" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
         <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.9" />
-        <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
-        <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.404" />
+        <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.405" />
         <PackageVersion Include="MinVer" Version="7.0.0" />
         <!-- The test stack: -->
         <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
