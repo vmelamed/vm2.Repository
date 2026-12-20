@@ -1,6 +1,10 @@
-# Comments marked with *TODO* are the customization points where you should adjust the text of this workflow template to the
-# needs of your your repo.
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Val Melamed
+
 name: "CI: Build, Test, Benchmark, Pack"
+
+# Continuous Integration (CI) workflow for building, testing, benchmarking, and packaging the projects in the repo.
+# This workflow is triggered on push, pull request, and can also be manually triggered via workflow_dispatch.
 
 on:
   push:
@@ -23,14 +27,39 @@ on:
         default: ubuntu-latest
 
       preprocessor-symbols:
-        description: Preprocessor symbols separated by semicolon, space, or comma. E.g. "ABC XYZ" or "ABC;XYZ" or "ABC,XYZ".
+        description: Preprocessor symbols separated by semicolon, space, or comma.
         type: string
-        # *TODO* Adjust the default preprocessor symbols as needed.
+        required: false
         default: "SHORT_RUN"
 
       reset-benchmark-thresholds:
-        description: Reset Bencher thresholds if degradation is expected.
+        description: Reset Bencher thresholds, if performance degradation is expected.
         type: boolean
+        required: true
+        default: false
+
+      skip-build:
+        description: Skip building. WARNING! THE CI WORKFLOW WILL FAIL -- use only for faster CI test run.
+        type: boolean
+        required: true
+        default: false
+
+      skip-tests:
+        description: Skip unit/integration tests. WARNING! THE CI WORKFLOW WILL FAIL -- use only for faster CI test run.
+        type: boolean
+        required: true
+        default: false
+
+      skip-benchmarks:
+        description: Skip benchmark tests. WARNING! THE CI WORKFLOW WILL FAIL -- use only for faster CI test run.
+        type: boolean
+        required: true
+        default: false
+
+      skip-packages:
+        description: Skip packaging the artifacts. WARNING! THE CI WORKFLOW WILL FAIL -- use only for faster CI test run.
+        type: boolean
+        required: true
         default: false
 
 # Concurrency: cancel in-progress runs for the same ref
@@ -39,81 +68,67 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The value of all *_PROJECTS variables must be specified as a string containing a JSON array of strings - path(s) to the project(s).
-  # NOTE the yaml folding indicator `>-`. It allows to enter single value (scalar, array, object, long string) values on multiple
-  # text lines with no need for escaping, which might be more readable, and writable. Do not indent the text of the value, it
-  # should start at the same column as the opening square bracket. E.g.
-  # BUILD_PROJECTS: >-
-  #   [
-  #   "src/Project/Project.slnx"  # no indentation for the text of the value, it should start at the same column as the opening square bracket
-  #   ]
-
-  # If not specified or empty, no actual building will be run (e.g. template projects).
-  # *TODO* The source code project(s) or solution(s) to build. Must be a JSON array of strings containing path(s) to the
-  # buildable project(s) or solution(s).
   BUILD_PROJECTS: >-
     [
     "./vm2.Repository.slnx"
     ]
-  # If not specified or empty, no tests will be built or run. Not having tests is not typical and not desirable, but possible.
-  # For example projects that contain only the code of the deliverables, e.g. projects in early stages of development, or DevOps
-  # projects containing scripts and/or markup and/or metadata, template projects, prototype projects, experimentation, etc.
-  # *TODO* The test project(s) to build and run. Must be a JSON array of strings containing path(s) to the buildable and runnable test project(s).
   TEST_PROJECTS: >-
     [
     "test/Repository.Tests/Repository.Tests.csproj"
     ]
-  # If not specified or empty, no benchmarks will be built or run.
-  # *TODO* The benchmark project(s) to build and run. Must be a JSON array of strings containing path(s) to the buildable and runnable benchmark project(s).
   BENCHMARK_PROJECTS: >-
     [
     "benchmarks/Repository.Benchmarks/Repository.Benchmarks.csproj"
     ]
-  # If not specified or empty, no projects will be packed for NuGet validation during CI.
-  # *TODO* The project(s) to pack for NuGet validation during CI. Must be a JSON array of strings containing path(s) to the packable project(s).
   PACKAGE_PROJECTS: >-
     [
     "src/Repository/Repository.csproj"
     ]
-  # If not specified, the default is ["ubuntu-latest"].
-  # *TODO* The OS-es of the runner(s) to use for building and testing. Must be a JSON array of strings containing OS-es.
   RUNNERS_OS: >-
     [
     "ubuntu-latest"
     ]
   # Preprocessor symbols separated by semicolon, space, or comma. E.g. "SHORT_RUN;FEATURE_A;FEATURE_B" or "SHORT_RUN FEATURE_A FEATURE_B" or "SHORT_RUN,FEATURE_A,FEATURE_B".
   # *TODO* Space, comma, or semicolon-separated preprocessor symbols to pass to the compiler.
-  PREPROCESSOR_SYMBOLS: ""
-  DOTNET_VERSION: ${{ vars.DOTNET_VERSION || '10.0.x' }}
-  CONFIGURATION: ${{ vars.CONFIGURATION || 'Release' }}
   MIN_COVERAGE_PCT: ${{ vars.MIN_COVERAGE_PCT || 80 }}
   MAX_REGRESSION_PCT: ${{ vars.MAX_REGRESSION_PCT || 20 }}
+  MAX_GEN1_COLLECTS: ${{ vars.MAX_GEN1_COLLECTS || 2 }}
+  MAX_GEN2_COLLECTS: ${{ vars.MAX_GEN2_COLLECTS || 1 }}
   MINVERTAGPREFIX: ${{ vars.MINVERTAGPREFIX || 'v' }}
   MINVERDEFAULTPRERELEASEIDENTIFIERS: ${{ vars.MINVERDEFAULTPRERELEASEIDENTIFIERS || 'preview.0' }}
-  RESET_BENCHMARK_THRESHOLDS: ${{ vars.RESET_BENCHMARK_THRESHOLDS || 'false' }}
-  VERBOSE: ${{ vars.VERBOSE || 'false' }}
+  RESET_BENCHMARK_THRESHOLDS: ${{ vars.RESET_BENCHMARK_THRESHOLDS || false }}
+  VERBOSE: ${{ vars.VERBOSE || true }}
 
+# <<<=== begin shared content
 jobs:
   prerun-ci:
+    # Collects CI parameters from repo environment variables ('env'), variables, and workflow_dispatch inputs,
+    # and exposes them as step outputs for the next "Run CI" job.
     name: Prerun-CI
-    runs-on: ubuntu-latest # in this workflow the runner doesn't matter - we're just preparing the inputs for the next workload(s).
+    # In this job the runner doesn't matter - we're just preparing the inputs for the next workload(s).
+    runs-on: ubuntu-latest
     permissions:
       pull-requests: read
-    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]')
+    env:
+      DISPATCH_PREPROCESSOR_SYMBOLS: ${{ inputs.preprocessor-symbols }}
     outputs:
       build-projects: ${{ steps.gather-params.outputs.build-projects }}
       test-projects: ${{ steps.gather-params.outputs.test-projects }}
       benchmark-projects: ${{ steps.gather-params.outputs.benchmark-projects }}
       package-projects: ${{ steps.gather-params.outputs.package-projects }}
       runners-os: ${{ steps.gather-params.outputs.runners-os }}
-      dotnet-version: ${{ steps.gather-params.outputs.dotnet-version }}
-      configuration: ${{ steps.gather-params.outputs.configuration }}
       preprocessor-symbols: ${{ steps.gather-params.outputs.preprocessor-symbols }}
       min-coverage-pct: ${{ steps.gather-params.outputs.min-coverage-pct }}
       max-regression-pct: ${{ steps.gather-params.outputs.max-regression-pct }}
+      max-gen1-collects: ${{ steps.gather-params.outputs.max-gen1-collects }}
+      max-gen2-collects: ${{ steps.gather-params.outputs.max-gen2-collects }}
       minver-tag-prefix: ${{ steps.gather-params.outputs.minver-tag-prefix }}
       minver-prerelease-id: ${{ steps.gather-params.outputs.minver-prerelease-id }}
       reset-benchmark-thresholds: ${{ steps.gather-params.outputs.reset-benchmark-thresholds }}
+      skip-build: ${{ steps.gather-params.outputs.skip-build }}
+      skip-tests: ${{ steps.gather-params.outputs.skip-tests }}
+      skip-benchmarks: ${{ steps.gather-params.outputs.skip-benchmarks }}
+      skip-packages: ${{ steps.gather-params.outputs.skip-packages }}
       skip-push: ${{ steps.gather-params.outputs.skip-push }}
     steps:
       - name: Gather CI inputs
@@ -125,54 +140,68 @@ jobs:
           benchmark-projects: ${{ env.BENCHMARK_PROJECTS }}
           package-projects: ${{ env.PACKAGE_PROJECTS }}
           runners-os: ${{ env.RUNNERS_OS }}
-          preprocessor-symbols: ${{ env.PREPROCESSOR_SYMBOLS }}
-          dispatch-runners-os: ${{ inputs.runners-os }}
-          dispatch-preprocessor-symbols: ${{ inputs.preprocessor-symbols }}
-          dispatch-reset-benchmark-thresholds: ${{ inputs.reset-benchmark-thresholds }}
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-          configuration: ${{ env.CONFIGURATION }}
+          preprocessor-symbols:
           min-coverage-pct: ${{ env.MIN_COVERAGE_PCT }}
           max-regression-pct: ${{ env.MAX_REGRESSION_PCT }}
+          max-gen1-collects: ${{ env.MAX_GEN1_COLLECTS }}
+          max-gen2-collects: ${{ env.MAX_GEN2_COLLECTS }}
           minver-tag-prefix: ${{ env.MINVERTAGPREFIX }}
           minver-prerelease-id: ${{ env.MINVERDEFAULTPRERELEASEIDENTIFIERS }}
           reset-benchmark-thresholds: ${{ env.RESET_BENCHMARK_THRESHOLDS }}
           verbose: ${{ env.VERBOSE }}
+          dispatch-runners-os: ${{ inputs.runners-os }}
+          dispatch-preprocessor-symbols: ${{ inputs.preprocessor-symbols }}
+          dispatch-reset-benchmark-thresholds: ${{ inputs.reset-benchmark-thresholds }}
+          dispatch-skip-build: ${{ inputs.skip-build }}
+          dispatch-skip-tests: ${{ inputs.skip-tests }}
+          dispatch-skip-benchmarks: ${{ inputs.skip-benchmarks }}
+          dispatch-skip-packages: ${{ inputs.skip-packages }}
 
   run-ci:
     name: "Run CI"
     needs:
       - prerun-ci
-    if: ${{ needs.prerun-ci.outputs.skip-push != 'true' }}
-    uses: vmelamed/vm2.DevOps/.github/workflows/_ci.yaml@main
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       BENCHER_API_TOKEN: ${{ secrets.BENCHER_API_TOKEN }}
       REPORTGENERATOR_LICENSE: ${{ secrets.REPORTGENERATOR_LICENSE }}
     permissions:
-      contents: read # Required to checkout the code
-      packages: read # Required to restore GitHub Packages NuGet packages
-      pull-requests: write # Required to comment on PRs
-      checks: write # Required to create GitHub Checks
+      contents: read        # Needs to checkout the code
+      packages: read        # Needs to restore NuGet packages from GitHub Packages
+      pull-requests: write  # Needs to comment on PRs
+      checks: write         # Needs to create GitHub Checks
+    # don't run CI on push events when skip-push is true - there is a PR that is already running CI.
+    if: ${{ needs.prerun-ci.outputs.skip-push != 'true' }}
+    # This is where most of the work is done: restore, build, test, benchmark, and package.
+    uses: vmelamed/vm2.DevOps/.github/workflows/_ci.yaml@main
     with:
       build-projects: ${{ needs.prerun-ci.outputs.build-projects }}
       test-projects: ${{ needs.prerun-ci.outputs.test-projects }}
       benchmark-projects: ${{ needs.prerun-ci.outputs.benchmark-projects }}
       package-projects: ${{ needs.prerun-ci.outputs.package-projects }}
       runners-os: ${{ needs.prerun-ci.outputs.runners-os }}
-      dotnet-version: ${{ needs.prerun-ci.outputs.dotnet-version }}
-      configuration: ${{ needs.prerun-ci.outputs.configuration }}
       preprocessor-symbols: ${{ needs.prerun-ci.outputs.preprocessor-symbols }}
       min-coverage-pct: ${{ fromJSON(needs.prerun-ci.outputs.min-coverage-pct) }}
       max-regression-pct: ${{ fromJSON(needs.prerun-ci.outputs.max-regression-pct) }}
+      max-gen1-collects: ${{ fromJSON(needs.prerun-ci.outputs.max-gen1-collects) }}
+      max-gen2-collects: ${{ fromJSON(needs.prerun-ci.outputs.max-gen2-collects) }}
       minver-tag-prefix: ${{ needs.prerun-ci.outputs.minver-tag-prefix }}
       minver-prerelease-id: ${{ needs.prerun-ci.outputs.minver-prerelease-id }}
       reset-benchmark-thresholds: ${{ needs.prerun-ci.outputs.reset-benchmark-thresholds == 'true' }}
+      skip-build: ${{ needs.prerun-ci.outputs.skip-build == 'true' }}
+      skip-tests: ${{ needs.prerun-ci.outputs.skip-tests == 'true' }}
+      skip-benchmarks: ${{ needs.prerun-ci.outputs.skip-benchmarks == 'true' }}
+      skip-packages: ${{ needs.prerun-ci.outputs.skip-packages == 'true' }}
 
   # Gate job: single required status check for branch protection.
-  # Replaces per-job required checks that break with reusable workflows + matrix (check names include
-  # workflow prefix, matrix params, inner job names, and event suffixes that are impossible to predict).
+  # Replaces per-job required checks that break with reusable workflows + matrix.
+  # Check names include workflow prefix, matrix params, inner job names, and event suffixes that are impossible to predict.
   postrun-ci:
-    name: Postrun-CI
+    # Only the pull_request run may (and workflow_dispatch) report the required check 'Postrun-CI'. On a branch with an
+    # open PR, the push run skips CI (prerun-ci's de-dupe), and its quick success would otherwise satisfy the ruleset
+    # before the PR run has finished: the ruleset matches checks by name, and a skipped job would count as passing too,
+    # so a different name is the only way out. setup-repo.sh registers the final "|| '<name>'" literal as the check.
+    name: ${{ github.event_name == 'push' && 'Postrun-CI (push)' || 'Postrun-CI' }}
     needs:
       - prerun-ci
       - run-ci
@@ -184,19 +213,51 @@ jobs:
 
       - name: Evaluate CI result
         shell: bash
+        env:
+          prerun_ci_result: '${{ needs.prerun-ci.result }}'
+          run_ci_result: '${{ needs.run-ci.result }}'
+          skip_build: '${{ needs.prerun-ci.outputs.skip-build }}'
+          skip_tests: '${{ needs.prerun-ci.outputs.skip-tests }}'
+          skip_benchmarks: '${{ needs.prerun-ci.outputs.skip-benchmarks }}'
+          skip_packages: '${{ needs.prerun-ci.outputs.skip-packages }}'
         run: |
-          {
-              if [[ "${{ needs.prerun-ci.result }}" == "failure" || "${{ needs.prerun-ci.result }}" == "cancelled" ]]; then
-                  echo "❌  ERROR: Arguments gathering and preparation failed"
-                  exit 1
-              fi
-              if [[ "${{ needs.run-ci.result }}" == "skipped" ]]; then
-                  echo "⚠️  WARNING: CI was skipped (push to non-main branch with open PR). Prerelease will not be triggered."
-                  echo "              CI skipped (prerun-ci: ${{ needs.prerun-ci.result }}, run-ci: skipped)"
-              elif [[ "${{ needs.run-ci.result }}" == "failure" || "${{ needs.run-ci.result }}" == "cancelled" ]]; then
-                  echo "❌  ERROR: CI pipeline ${{ needs.run-ci.result }}"
-                  exit 1
-              else
-                  echo "✅  INFO: CI completed (prerun-ci: ${{ needs.prerun-ci.result }}, run-ci: ${{ needs.run-ci.result }})"
-              fi
-          } >> "$GITHUB_STEP_SUMMARY"
+          source $DEVOPS_LIB_DIR/gh_core.sh
+
+          declare -x success
+          declare -x failure
+          declare -x err_logic_error
+          declare -x err_unexpected_error
+          declare -x err_argument_type
+
+          is_boolean $skip_build      || bug "$err_argument_type" "The value of '\$skip_build' is required to be 'true' or 'false' (provided '$skip_build')."
+          is_boolean $skip_tests      || bug "$err_argument_type" "The value of '\$skip_tests' is required to be 'true' or 'false' (provided '$skip_tests')."
+          is_boolean $skip_benchmarks || bug "$err_argument_type" "The value of '\$skip_benchmarks' is required to be 'true' or 'false' (provided '$skip_benchmarks')."
+          is_boolean $skip_packages   || bug "$err_argument_type" "The value of '\$skip_packages' is required to be 'true' or 'false' (provided '$skip_packages')."
+                                      exit_if_has_bugs
+
+          case $prerun_ci_result in
+              success )   ;;
+              failure )   exit_with_error "$failure" "The 'Prerun-CI' job of the CI pipeline failed." -ns ;;
+              cancelled ) exit_with_error "$failure" "The 'Prerun-CI' job of the CI pipeline was cancelled." -ns ;;
+              skipped )   exit_with_bug   "$err_logic_error" "The 'Prerun-CI' job was skipped. Check its 'if:' condition and its 'needs:'." ;;
+              * )         exit_with_bug   "$err_unexpected_error" "Unexpected result '$prerun_ci_result' of the 'Prerun-CI' job: GitHub may have added a new job result." ;;
+          esac
+          case $run_ci_result in
+              success )   ;;
+              failure )   exit_with_error "$failure" "The 'Run CI' job failed." -ns ;;
+              cancelled ) exit_with_error "$failure" "The 'Run CI' job was cancelled." -ns ;;
+              skipped )   warning         "The 'Run CI' job run was skipped: this is a push to a branch with an open PR, and the PR's run does the CI." ;;
+              * )         exit_with_bug   "$err_unexpected_error" "Unexpected result '$run_ci_result' of the 'Run CI' job: GitHub may have added a new job result." ;;
+          esac
+
+          declare rc=$success
+
+          $skip_build      && warning "The builds were skipped on request, so this CI run fails on purpose: a partial run must not pass the required check."     && rc=$failure || true
+          $skip_tests      && warning "The tests were skipped on request, so this CI run fails on purpose: a partial run must not pass the required check."      && rc=$failure || true
+          $skip_benchmarks && warning "The benchmarks were skipped on request, so this CI run fails on purpose: a partial run must not pass the required check." && rc=$failure || true
+          $skip_packages   && warning "The packaging was skipped on request, so this CI run fails on purpose: a partial run must not pass the required check."   && rc=$failure || true
+
+          (( rc != success )) || [[ $run_ci_result != success ]] || info "The CI workflow completed successfully."
+
+          exit $rc
+#  ===>>> end shared content

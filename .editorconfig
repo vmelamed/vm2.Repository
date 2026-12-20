@@ -4,14 +4,16 @@ guidelines = 128 dashed, 80 dotted, 50 dotted #160 solid
 
 # C# project files
 [*.{csproj}]
-charset = utf-8-bom
+charset = utf-8
 indent_style = space
 indent_size = 4
 insert_final_newline = true
 
 # C# files
 [*.cs]
-file_header_template = SPDX-License-Identifier: MIT\nCopyright (c) 2025-2026 Val Melamed\n
+charset = utf-8
+
+file_header_template = SPDX-License-Identifier: MIT\nCopyright (c) 2025-2026 Val Melamed
 
 # IDE0073: The file header does not match the required text
 dotnet_diagnostic.IDE0073.severity = warning
@@ -36,7 +38,6 @@ spelling_error_severity = information
 # Organize usings
 dotnet_separate_import_directive_groups = true
 dotnet_sort_system_directives_first = true
-file_header_template = unset
 
 # this. and Me. preferences
 dotnet_style_qualification_for_event = false
@@ -260,9 +261,9 @@ dotnet_naming_rule.field_should_be_private_field.severity = warning
 dotnet_naming_rule.field_should_be_private_field.symbols = field
 dotnet_naming_rule.field_should_be_private_field.style = private_field
 
-dotnet_naming_rule.local_varaible_should_be_camel_case.severity = warning
-dotnet_naming_rule.local_varaible_should_be_camel_case.symbols = local_varaible
-dotnet_naming_rule.local_varaible_should_be_camel_case.style = camel_case
+dotnet_naming_rule.local_variable_should_be_camel_case.severity = warning
+dotnet_naming_rule.local_variable_should_be_camel_case.symbols = local_variable
+dotnet_naming_rule.local_variable_should_be_camel_case.style = camel_case
 
 dotnet_naming_rule.public_delegate_should_be_pascal_case.severity = warning
 dotnet_naming_rule.public_delegate_should_be_pascal_case.symbols = public_delegate
@@ -310,9 +311,9 @@ dotnet_naming_symbols.non_public_const_member.applicable_kinds = field, local
 dotnet_naming_symbols.non_public_const_member.applicable_accessibilities = private, protected, protected_internal, private_protected, local
 dotnet_naming_symbols.non_public_const_member.required_modifiers = const
 
-dotnet_naming_symbols.local_varaible.applicable_kinds = local
-dotnet_naming_symbols.local_varaible.applicable_accessibilities = local
-dotnet_naming_symbols.local_varaible.required_modifiers =
+dotnet_naming_symbols.local_variable.applicable_kinds = local
+dotnet_naming_symbols.local_variable.applicable_accessibilities = local
+dotnet_naming_symbols.local_variable.required_modifiers =
 
 dotnet_naming_symbols.async_method_or_function.applicable_kinds = method, local_function
 dotnet_naming_symbols.async_method_or_function.applicable_accessibilities = *
@@ -325,6 +326,10 @@ dotnet_naming_symbols.non_public_delegate.required_modifiers =
 dotnet_naming_symbols.non_public_static_readonly_fields.applicable_kinds = field
 dotnet_naming_symbols.non_public_static_readonly_fields.applicable_accessibilities = private, protected, protected_internal, private_protected, local
 dotnet_naming_symbols.non_public_static_readonly_fields.required_modifiers = readonly, static
+
+dotnet_naming_symbols.non_public_static_fields.applicable_kinds = field
+dotnet_naming_symbols.non_public_static_fields.applicable_accessibilities = private, protected, protected_internal, private_protected, local
+dotnet_naming_symbols.non_public_static_fields.required_modifiers = static
 
 dotnet_naming_symbols.public_const_field.applicable_kinds = field
 dotnet_naming_symbols.public_const_field.applicable_accessibilities = public, internal
@@ -408,16 +413,19 @@ dotnet_style_prefer_compound_assignment = true:suggestion
 dotnet_style_prefer_simplified_interpolation = true:suggestion
 dotnet_style_namespace_match_folder = true:suggestion
 
-dotnet_diagnostic.CA1860.severity = none       # Avoid using 'Enumerable.Any()' extension method
-dotnet_diagnostic.CA1031.severity = warning    # Don’t catch System.Exception
+dotnet_diagnostic.CA1031.severity = warning    # Don't catch System.Exception
 dotnet_diagnostic.CA2200.severity = warning    # Use 'throw;' to preserve stack
-dotnet_diagnostic.CA2219.severity = warning    # Don’t throw in finally/filter
+dotnet_diagnostic.CA2219.severity = warning    # Don't throw in finally/filter
 dotnet_diagnostic.CA1065.severity = warning    # Avoid throwing from unexpected members
-dotnet_diagnostic.CA2201.severity = warning    # Don’t throw reserved/general exception types
+dotnet_diagnostic.CA2201.severity = warning    # Don't throw reserved/general exception types
 dotnet_diagnostic.CA1510.severity = suggestion # Prefer ThrowIfNull
 
 [*.{xml,csproj,json}]
 tab_width = 4
 indent_size = 4
-end_of_line = crlf
+indent_style = space
+
+[*.{yaml,yml}]
+tab_width = 2
+indent_size = 2
 indent_style = space

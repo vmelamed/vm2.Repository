@@ -9,16 +9,21 @@
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 
-# Explicitly declare text files you want to always be normalized and converted to native line endings on checkout
-*.cs text diff=csharp
-*.csproj text
-*.sln text
-*.slnx text
-*.md text
-*.json text
-*.yaml text
-*.yml text
-*.xml text
+# Explicitly declare text files you want to always be normalized and end the lines with a line-feed (works for both Linux and Windows)
+*.cs text eol=lf diff=csharp
+*.csproj text eol=lf
+*.sln text eol=lf
+*.slnx text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.xml text eol=lf
+
+# NuGet lockfiles are generated — never merge them by hand. The 'nugetlock' merge driver (defined locally by
+# setup-repo.sh as merge.nugetlock.*) takes the incoming side; regenerate with 'dotnet restore --force-evaluate'.
+# Without the driver configured, git falls back to the normal text merge.
+packages.lock.json merge=nugetlock
 
 # Denote all files that are truly binary and should not be modified
 *.png binary
@@ -28,3 +33,6 @@
 *.ico binary
 *.dll binary
 *.exe binary
+
+# Git hook scripts (no extension) must stay LF and executable
+scripts/githooks/* text eol=lf

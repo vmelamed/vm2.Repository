@@ -1,12 +1,14 @@
-name: "Auto-merge Dependabot PRs"
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Val Melamed
 
-# Automatically enables auto-merge (rebase) on Dependabot PRs.
+name: "Auto-merge Update PRs by Dependabot"
+
+# Automatically enables auto-merge (rebase) on Dependabot PRs and on
+# github-actions[bot] PRs labelled 'dependencies' (e.g. lock-file refresh).
 # GitHub will merge the PR once all required status checks pass.
-#
-# To auto-merge ALL PRs (not just Dependabot), remove the `if:` condition below.
 
 on:
-  pull_request_target:
+  pull_request:
 
 permissions:
   contents: write
@@ -14,7 +16,10 @@ permissions:
 
 jobs:
   auto-merge:
-    if: github.actor == 'dependabot[bot]'
+    if: >-
+      github.actor == 'dependabot[bot]' ||
+      (github.actor == 'github-actions[bot]' &&
+       contains(github.event.pull_request.labels.*.name, 'dependencies'))
     runs-on: ubuntu-latest
     steps:
       - name: Enable auto-merge
