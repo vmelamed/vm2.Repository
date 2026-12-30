@@ -24,12 +24,10 @@ Key design decisions:
   ```text
   vm2.<name>/
   ├── .github/
-  │   ├── dependabot.yml *      # dependabot configuration (see note below)
   │   ├── CONVENTIONS.md *      # Claude conventions for contributing to the repo
   │   ├── copilot-instructions.md
   │   ├── PULL_REQUEST_TEMPLATE.md *
   │   └── workflows/            # GitHub Actions workflows
-  │       ├── AutoMerge.yaml *
   │       ├── ClearCache.yaml *
   │       ├── CI.yaml **
   │       ├── Prerelease.yaml **
